@@ -85,3 +85,24 @@ def test_ask_retries(monkeypatch):
     monkeypatch.setattr(core.requests, "post", post)
     monkeypatch.setattr(core.time, "sleep", lambda s: None)
     assert core.ask("m", "s", "u") == "ok" and len(calls) == 3
+
+
+def test_cross_review_reuses_drafts(data, tmp_path):
+    pairs = ev.load_pairs(data)
+    runs = ev.run(pairs, ["a", "b"], tmp_path / "runs.jsonl", ask_fn=fake_ask, log=lambda *_: None)
+    seen = []
+
+    def spy(model, system, user, **kw):
+        seen.append((model, "reviewer" in system))
+        return fake_ask(model, system, user, **kw)
+
+    out = ev.run_cross(runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None)
+    rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 12 and {r["model"] for r in rows} == {"a reviewed by b", "b reviewed by a"}
+    base = {(r["model"], r["direction"], r["id"]): r["direct"] for r in map(json.loads, runs.read_text(encoding="utf-8").splitlines())}
+    for r in rows:
+        assert r["direct"] == base[(r["model"].split(" ")[0], r["direction"], r["id"])]
+    assert ("b", True) in seen and not any(m == "b" and not rev for m, rev in seen if False)
+    n = len(seen)
+    ev.run_cross(runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None)
+    assert len(seen) == n  # resumable

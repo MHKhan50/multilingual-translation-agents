@@ -29,7 +29,7 @@ The app shows the first draft next to the final translation, so you can see what
 ## Reliability
 Model output is not certified translation. Review numbers, names, negation, dates and ambiguous phrases. For legal, medical, immigration, financial or safety-critical use, use a qualified human translator. Cultural notes are cautious suggestions, not universal rules.
 
-## Evaluation: does the reviewer agent help? (v0.2, in progress)
+## Evaluation: does the reviewer agent help? (v0.2)
 
 Multi-agent translation tools often add a "reviewer" step, but it is rarely measured whether it improves the
 translation or only rewrites it. v0.2 measures this for English ↔ Urdu with small local models.
@@ -55,6 +55,37 @@ The run resumes where it stopped. On an 8 GB laptop one sentence takes about a m
 needs many tokens), so 100 sentences in both directions for two models is an overnight run. Outputs: `results/v0.2/summary.md` and `summary.csv` (committed) and
 `runs.jsonl` with every draft, review and revision (kept locally, because it contains FLORES+ sentences).
 
+### Results (4 December 2026; [`results/v0.2/summary.md`](results/v0.2/summary.md))
+
+| Model | Direction | chrF++ direct | chrF++ after review | Mean change per sentence [95% CI] | Drafts flagged | Revision better / worse |
+|---|---|---|---|---|---|---|
+| llama3.1:8b | English → Urdu | 36.6 | 36.7 | +0.06 [−0.96, +1.15] | 82% | 35% / 45% |
+| llama3.1:8b | Urdu → English | 55.5 | 52.3 | **−3.24 [−5.27, −1.51]** | 71% | 22% / 45% |
+| qwen2.5:7b | English → Urdu | 23.7 | 23.7 | −0.03 [−0.11, +0.04] | 4% | 1% / 3% |
+| qwen2.5:7b | Urdu → English | 45.9 | 45.9 | +0.05 [−0.49, +0.79] | 22% | 7% / 14% |
+
+100 sentences per direction. Numbers in the source survived equally often before and after review (80–100%, 20
+sentences with numbers per direction), and 98–100% of outputs were in the right script.
+
+What this shows:
+1. **Self-review did not improve translation for either model in either direction.** In the one case with a clear
+   effect it made translation worse: llama3.1:8b, Urdu → English, −3.2 chrF++, with revisions hurting twice as
+   often as they helped.
+2. **The two reviewers fail in opposite ways.** llama3.1:8b flags 71–82% of its own drafts and rewrites most of
+   them without net gain; qwen2.5:7b almost never flags its own English → Urdu drafts (4%), although they are its
+   weakest output (chrF++ 23.7 against 36.6 for llama3.1:8b).
+3. A reviewer step that the same small model performs on its own work should therefore not be presented as a quality
+   control. The app keeps the review visible, shows the first draft next to the final text, and says so.
+
+Limitations: 100 sentences of one benchmark (FLORES+, Wikipedia-style text), two 7–8B models, one prompt per step,
+chrF++ only (no human judgement).
+
+Next: **external review** (`--cross`): each model's unchanged first drafts are reviewed by the *other* model and then
+revised by the drafting model, to test whether a different reviewer helps where self-review does not:
+```bash
+python3 -m linguaflow.evaluation --models qwen2.5:7b llama3.1:8b --n 100 --cross
+```
+
 ## Status
 
-Version 0.2.0 in development. The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ evaluation above is set up and its results will be added here; until then, output quality has not been measured.
+Version 0.2.0 in development. The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ self-review evaluation is complete (above); the external-review run is next.
