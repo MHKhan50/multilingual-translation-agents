@@ -1,0 +1,7 @@
+requests>=2.31
+python-dotenv>=1.0
+sacrebleu>=2.4
+huggingface_hub>=0.23
+pandas>=2.0
+pyarrow>=14
+pytest>=8.0

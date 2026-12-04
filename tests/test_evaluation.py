@@ -1,0 +1,61 @@
+import json
+
+import pytest
+
+from linguaflow import evaluation as ev
+from linguaflow.core import NO_ISSUES, clean_output, has_issues
+
+
+def fake_ask(model, system, user, **kw):
+    if "independent bilingual reviewer" in system:
+        return NO_ISSUES if "7" in user.split("DRAFT:")[1] else "Number 7 is missing."
+    if "Rewrite the DRAFT" in system:
+        return "Revised translation: کتاب 7"
+    return "\"کتاب\"" if "TARGET LANGUAGE: Urdu" in user else "book 7"
+
+
+@pytest.fixture
+def data(tmp_path):
+    (tmp_path / "devtest.eng_Latn").write_text("Book 7\nTwo cats\nNo rain\n", encoding="utf-8")
+    (tmp_path / "devtest.urd_Arab").write_text("کتاب ۷\nدو بلیاں\nبارش نہیں\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_helpers():
+    assert clean_output('Translation: "hello"') == "hello"
+    assert clean_output("hello\n\nNote: something") == "hello"
+    assert not has_issues("no issues") and has_issues("Number missing")
+    assert ev.numbers_kept("Book 7", "کتاب ۷") is True
+    assert ev.numbers_kept("Book 7", "کتاب") is False
+    assert ev.numbers_kept("Two cats", "دو بلیاں") is None
+    assert ev.numbers_kept("1,200 people", "1200 لوگ") is True
+    assert ev.right_script("کتاب", "urd_Arab") and not ev.right_script("book", "urd_Arab")
+    assert ev.right_script("book", "eng_Latn") and not ev.right_script("book کتاب", "eng_Latn")
+
+
+def test_run_is_paired_and_resumable(data, tmp_path):
+    pairs = ev.sample(ev.load_pairs(data), 2, seed=1)
+    assert len(pairs) == 2 and pairs == sorted(pairs, key=lambda p: p["id"])
+    out = tmp_path / "r" / "runs.jsonl"
+    ev.run(pairs, ["m"], out, ask_fn=fake_ask, log=lambda *_: None)
+    rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 4
+    for r in rows:
+        if r["direction"] == "eng_Latn-urd_Arab":
+            assert r["direct"] == "کتاب" and r["flagged"] and r["reviewed"] == "کتاب 7"
+        else:
+            assert not r["flagged"] and r["reviewed"] == r["direct"] == "book 7"
+    calls = []
+    ev.run(pairs, ["m"], out, ask_fn=lambda *a, **k: calls.append(1), log=lambda *_: None)
+    assert not calls and len(out.read_text(encoding="utf-8").splitlines()) == 4
+
+
+def test_summary(data, tmp_path):
+    pytest.importorskip("sacrebleu")
+    out = ev.run(ev.load_pairs(data), ["m"], tmp_path / "runs.jsonl", ask_fn=fake_ask, log=lambda *_: None)
+    s = ev.summarise([json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()], n_boot=50)
+    assert {x["direction"] for x in s} == {"eng_Latn-urd_Arab", "urd_Arab-eng_Latn"}
+    eu = next(x for x in s if x["direction"] == "eng_Latn-urd_Arab")
+    assert eu["changed_by_revision"] == 1 and eu["numbers_kept_reviewed"] == 1 and eu["numbers_kept_direct"] == 0
+    ev.write_summary(s, tmp_path / "s.csv", tmp_path / "s.md")
+    assert "chrF++" in (tmp_path / "s.md").read_text(encoding="utf-8")
