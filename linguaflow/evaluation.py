@@ -5,7 +5,7 @@ step ("reviewed"). The difference is therefore caused by the review step alone. 
 errors the draft is kept unchanged, as in the app.
 
 Run (after scripts/fetch_flores.py):
-    python3 -m linguaflow.evaluation --models qwen2.5:7b llama3.1:8b --n 250
+    python3 -m linguaflow.evaluation --models qwen2.5:7b llama3.1:8b --n 100
 """
 
 from __future__ import annotations
@@ -37,9 +37,10 @@ def load_pairs(data_dir: str | Path) -> list[dict]:
 
 
 def sample(pairs: list[dict], n: int, seed: int = 13) -> list[dict]:
-    if n >= len(pairs):
-        return pairs
-    return sorted(random.Random(seed).sample(pairs, n), key=lambda p: p["id"])
+    """The first n pairs of one fixed shuffle, so a smaller n is a subset of a larger one."""
+    order = list(pairs)
+    random.Random(seed).shuffle(order)
+    return sorted(order[:n], key=lambda p: p["id"])
 
 
 def numbers(text: str) -> list[str]:
@@ -158,7 +159,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data-dir", default="data/flores_plus")
     ap.add_argument("--models", nargs="+", default=["qwen2.5:7b"])
-    ap.add_argument("--n", type=int, default=250)
+    ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--out", default="results/v0.2")
     ap.add_argument("--summary-only", action="store_true")
     a = ap.parse_args(argv)
@@ -168,7 +169,8 @@ def main(argv=None):
         pairs = sample(load_pairs(a.data_dir), a.n)
         print(f"{len(pairs)} sentences x {len(DIRECTIONS)} directions x {len(a.models)} models")
         run(pairs, a.models, runs)
-    rows = [json.loads(l) for l in runs.read_text(encoding="utf-8").splitlines()]
+    keep = {p["id"] for p in sample(load_pairs(a.data_dir), a.n)}
+    rows = [r for r in map(json.loads, runs.read_text(encoding="utf-8").splitlines()) if r["id"] in keep]
     summary = summarise(rows)
     write_summary(summary, out / "summary.csv", out / "summary.md")
     print((out / "summary.md").read_text(encoding="utf-8"))

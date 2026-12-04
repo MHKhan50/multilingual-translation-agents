@@ -34,8 +34,8 @@ Model output is not certified translation. Review numbers, names, negation, date
 Multi-agent translation tools often add a "reviewer" step, but it is rarely measured whether it improves the
 translation or only rewrites it. v0.2 measures this for English ↔ Urdu with small local models.
 
-- **Data:** FLORES+ devtest (openlanguagedata/flores_plus, CC BY-SA 4.0), 250 sentence pairs drawn with a fixed
-  seed, both directions. The sentences are downloaded locally and not redistributed here.
+- **Data:** FLORES+ devtest (openlanguagedata/flores_plus, CC BY-SA 4.0), 100 sentence pairs (the first 100 of one fixed
+  shuffle), both directions. The sentences are downloaded locally and not redistributed here.
 - **Design:** paired. Each sentence gets one first draft (temperature 0); the same draft is scored as it is
   (*direct*) and after review and revision (*reviewed*). Any difference comes from the review step alone.
 - **Metrics:** corpus chrF++ (sacrebleu), the mean sentence-level chrF++ change with a 95% bootstrap interval,
@@ -48,10 +48,11 @@ translation or only rewrites it. v0.2 measures this for English ↔ Urdu with sm
 python3 -m pip install --user -r requirements-eval.txt
 # accept the FLORES+ terms at https://huggingface.co/datasets/openlanguagedata/flores_plus, then:
 python3 scripts/fetch_flores.py
-python3 -m linguaflow.evaluation --models qwen2.5:7b llama3.1:8b --n 250
+python3 -m linguaflow.evaluation --models qwen2.5:7b llama3.1:8b --n 100
 ```
 
-The run resumes where it stopped. Outputs: `results/v0.2/summary.md` and `summary.csv` (committed) and
+The run resumes where it stopped. On an 8 GB laptop one sentence takes about a minute (three model calls; Urdu
+needs many tokens), so 100 sentences in both directions for two models is an overnight run. Outputs: `results/v0.2/summary.md` and `summary.csv` (committed) and
 `runs.jsonl` with every draft, review and revision (kept locally, because it contains FLORES+ sentences).
 
 ## Status

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 
 import requests
 
@@ -43,25 +44,27 @@ def chat_available() -> bool:
         return False
 
 
-def ask(model: str, system: str, user: str, temperature: float = 0.15, seed: int | None = None) -> str:
+def ask(model: str, system: str, user: str, temperature: float = 0.15, seed: int | None = None,
+        attempts: int = 3) -> str:
     options = {"temperature": temperature, "num_predict": 400}
     if seed is not None:
         options["seed"] = seed
-    for attempt in (1, 2):
+    payload = {"model": model, "stream": False, "options": options,
+               "messages": [{"role": "system", "content": SYSTEM + "\n" + system},
+                            {"role": "user", "content": user}]}
+    for attempt in range(1, attempts + 1):
         try:
-            r = requests.post(_host() + "/api/chat", json={
-                "model": model, "stream": False, "options": options,
-                "messages": [{"role": "system", "content": SYSTEM + "\n" + system},
-                             {"role": "user", "content": user}]}, timeout=300)
+            r = requests.post(_host() + "/api/chat", json=payload, timeout=300)
             r.raise_for_status()
             answer = r.json().get("message", {}).get("content", "").strip()
-            break
+            if answer:
+                return answer
+            err = "empty model response"
         except requests.RequestException as e:
-            if attempt == 2:
-                raise RuntimeError(f"Ollama request failed: {e}") from e
-    if not answer:
-        raise RuntimeError("Empty model response")
-    return answer
+            err = str(e)
+        if attempt < attempts:
+            time.sleep(20 * attempt)  # give Ollama time to reload the model
+    raise RuntimeError(f"Ollama request failed after {attempts} attempts: {err}")
 
 
 def clean_output(text: str) -> str:

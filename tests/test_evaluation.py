@@ -59,3 +59,29 @@ def test_summary(data, tmp_path):
     assert eu["changed_by_revision"] == 1 and eu["numbers_kept_reviewed"] == 1 and eu["numbers_kept_direct"] == 0
     ev.write_summary(s, tmp_path / "s.csv", tmp_path / "s.md")
     assert "chrF++" in (tmp_path / "s.md").read_text(encoding="utf-8")
+
+
+def test_sample_is_nested(data):
+    pairs = [{"id": i} for i in range(50)]
+    small, large = ev.sample(pairs, 10), ev.sample(pairs, 30)
+    assert {p["id"] for p in small} <= {p["id"] for p in large}
+
+
+def test_ask_retries(monkeypatch):
+    import requests
+    from linguaflow import core
+    calls = []
+
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"message": {"content": "ok"}}
+
+    def post(*a, **k):
+        calls.append(1)
+        if len(calls) < 3:
+            raise requests.ConnectionError("down")
+        return R()
+
+    monkeypatch.setattr(core.requests, "post", post)
+    monkeypatch.setattr(core.time, "sleep", lambda s: None)
+    assert core.ask("m", "s", "u") == "ok" and len(calls) == 3
