@@ -26,11 +26,11 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {"dataset": REPO, "licence": "CC BY-SA 4.0", "split": "devtest", "files": {}}
     for code in ("eng_Latn", "urd_Arab"):
-        match = [f for f in files if "devtest" in f and code in f and f.endswith(".parquet")]
+        match = [f for f in files if f in (f"devtest/{code}.jsonl", f"devtest/{code}.parquet")]
         if len(match) != 1:
-            raise SystemExit(f"Expected one devtest parquet file for {code}, found {match}")
+            raise SystemExit(f"Expected one devtest file for {code}, found {match}")
         path = hf_hub_download(REPO, match[0], repo_type="dataset", token=token)
-        df = pd.read_parquet(path).sort_values("id")
+        df = (pd.read_json(path, lines=True) if path.endswith(".jsonl") else pd.read_parquet(path)).sort_values("id")
         text = "\n".join(s.replace("\n", " ").strip() for s in df["text"]) + "\n"
         (OUT / f"devtest.{code}").write_text(text, encoding="utf-8")
         manifest["files"][code] = {"source_file": match[0], "rows": len(df),
