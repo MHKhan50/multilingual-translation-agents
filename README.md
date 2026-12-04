@@ -26,3 +26,7 @@ Translation → Register & Context → Grammar Coach → Language Tutor → Inde
 
 ## Reliability
 Model output is not certified translation. Review numbers, names, negation, dates and ambiguous phrases. For legal, medical, immigration, financial or safety-critical use, use a qualified human translator. Cultural notes are cautious suggestions, not universal rules.
+
+## Status
+
+Version 0.1.0, prototype. Tests pass without a running model; translation needs a local Ollama model. Output quality has not been formally evaluated.
