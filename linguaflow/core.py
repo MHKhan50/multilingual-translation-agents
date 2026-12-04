@@ -44,18 +44,21 @@ def chat_available() -> bool:
 
 
 def ask(model: str, system: str, user: str, temperature: float = 0.15, seed: int | None = None) -> str:
-    options = {"temperature": temperature}
+    options = {"temperature": temperature, "num_predict": 400}
     if seed is not None:
         options["seed"] = seed
-    try:
-        r = requests.post(_host() + "/api/chat", json={
-            "model": model, "stream": False, "options": options,
-            "messages": [{"role": "system", "content": SYSTEM + "\n" + system},
-                         {"role": "user", "content": user}]}, timeout=300)
-        r.raise_for_status()
-        answer = r.json().get("message", {}).get("content", "").strip()
-    except requests.RequestException as e:
-        raise RuntimeError(f"Ollama request failed: {e}") from e
+    for attempt in (1, 2):
+        try:
+            r = requests.post(_host() + "/api/chat", json={
+                "model": model, "stream": False, "options": options,
+                "messages": [{"role": "system", "content": SYSTEM + "\n" + system},
+                             {"role": "user", "content": user}]}, timeout=300)
+            r.raise_for_status()
+            answer = r.json().get("message", {}).get("content", "").strip()
+            break
+        except requests.RequestException as e:
+            if attempt == 2:
+                raise RuntimeError(f"Ollama request failed: {e}") from e
     if not answer:
         raise RuntimeError("Empty model response")
     return answer
