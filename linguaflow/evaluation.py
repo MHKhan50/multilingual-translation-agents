@@ -196,17 +196,25 @@ def main(argv=None):
     ap.add_argument("--summary-only", action="store_true")
     ap.add_argument("--cross", action="store_true",
                     help="external review: each model's drafts reviewed by the other model (needs exactly two --models)")
+    ap.add_argument("--pairs", nargs="*", default=[],
+                    help="with --cross: drafter:reviewer pairs, e.g. qwen2.5:3b@llama3.1:8b (use @ between the two models)")
     a = ap.parse_args(argv)
     out = Path(a.out)
     runs = out / "runs.jsonl"
     if a.cross:
-        if len(a.models) != 2:
-            raise SystemExit("--cross needs exactly two --models")
-        m1, m2 = a.models
+        if a.pairs:
+            pairs = [tuple(x.split("@", 1)) for x in a.pairs]
+            if any(len(p) != 2 or p[0] == p[1] for p in pairs):
+                raise SystemExit("pairs look like drafter@reviewer, with two different models")
+        elif len(a.models) == 2:
+            pairs = [(a.models[0], a.models[1]), (a.models[1], a.models[0])]
+        else:
+            raise SystemExit("--cross needs two --models or --pairs")
         keep = {p["id"] for p in sample(load_pairs(a.data_dir), a.n)}
         cross = out / "cross" / "runs.jsonl"
         if not a.summary_only:
-            run_cross(runs, cross, {m1: m2, m2: m1}, keep)
+            for drafter, reviewer in pairs:
+                run_cross(runs, cross, {drafter: reviewer}, keep)
         rows = [r for r in map(json.loads, cross.read_text(encoding="utf-8").splitlines()) if r["id"] in keep]
         summary = summarise(rows)
         write_summary(summary, out / "cross" / "summary.csv", out / "cross" / "summary.md")

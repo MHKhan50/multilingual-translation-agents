@@ -106,3 +106,14 @@ def test_cross_review_reuses_drafts(data, tmp_path):
     n = len(seen)
     ev.run_cross(runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None)
     assert len(seen) == n  # resumable
+
+
+
+def test_cross_pairs_parse_and_run(data, tmp_path):
+    pairs = ev.load_pairs(data)
+    runs = ev.run(pairs, ["a", "b"], tmp_path / "runs.jsonl", ask_fn=fake_ask, log=lambda *_: None)
+    for d, r in [tuple("a@b".split("@")), tuple("b@a".split("@"))]:
+        ev.run_cross(runs, tmp_path / "cross.jsonl", {d: r}, {p["id"] for p in pairs}, ask_fn=fake_ask, log=lambda *_: None)
+    rows = [json.loads(l) for l in (tmp_path / "cross.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert {r["model"] for r in rows} == {"a reviewed by b", "b reviewed by a"} and len(rows) == 12
+
