@@ -1,5 +1,7 @@
 # LinguaFlow: Multilingual Translation Agents
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25134237.svg)](https://doi.org/10.5281/zenodo.25134237)
+
 A local-first, multi-agent translation, communication and language-learning workspace.
 
 ## Features
