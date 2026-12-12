@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Do open machine-translation models keep the numbers? A hand-audited check of OPUS-MT into Urdu, Arabic, Hindi, French and German"
+abstract: "OPUS-MT translations of OPUS-100 sentences with numbers, checked with a digit-normalising number check and a hand audit of flagged outputs. About 62% of English-Urdu sentences with numbers come out with a wrong number set, against 1% for French and 4% for German; the Arabic model invents UN-style paragraph numbers; most French and German flags are formats the check misreads; a third of Hindi outputs repeat the reference word for word, suggesting test-set overlap. Includes the LinguaFlow multi-agent translation workspace."
+version: 0.2.0
+date-released: 2026-12-12
+type: software
+license: MIT
+repository-code: "https://github.com/MHKhan50/multilingual-translation-agents"
+authors:
+  - family-names: Hussain
+    given-names: Muzammal
+    affiliation: "Independent researcher, Glasgow, United Kingdom"
+    orcid: "https://orcid.org/0009-0001-2570-5686"
+keywords:
+  - machine translation
+  - numbers
+  - Urdu
+  - OPUS-MT
+  - evaluation

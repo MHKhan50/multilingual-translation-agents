@@ -1,0 +1,88 @@
+{
+ "cap_per_language": 300,
+ "models": {
+  "ur": "Helsinki-NLP/opus-mt-en-ur",
+  "ar": "Helsinki-NLP/opus-mt-en-ar",
+  "hi": "Helsinki-NLP/opus-mt-en-hi",
+  "fr": "Helsinki-NLP/opus-mt-en-fr",
+  "de": "Helsinki-NLP/opus-mt-en-de"
+ },
+ "languages": {
+  "ur": {
+   "sentences": 42,
+   "mt_flag_rate": 0.6428571428571429,
+   "ref_flag_rate": 0.6666666666666666,
+   "both_flag": 0.47619047619047616,
+   "mt_digit_scripts": {
+    "none": 21,
+    "ASCII": 17,
+    "EXTENDED ARABIC-INDIC": 4
+   },
+   "ref_digit_scripts": {
+    "none": 26,
+    "ASCII": 14,
+    "EXTENDED ARABIC-INDIC": 2
+   }
+  },
+  "ar": {
+   "sentences": 165,
+   "mt_flag_rate": 0.24242424242424243,
+   "ref_flag_rate": 0.41818181818181815,
+   "both_flag": 0.21212121212121213,
+   "mt_digit_scripts": {
+    "ASCII": 149,
+    "none": 9,
+    "ARABIC-INDIC": 6,
+    "ARABIC-INDIC+ASCII": 1
+   },
+   "ref_digit_scripts": {
+    "ASCII": 144,
+    "none": 20,
+    "ARABIC-INDIC+ASCII": 1
+   }
+  },
+  "hi": {
+   "sentences": 65,
+   "mt_flag_rate": 0.13846153846153847,
+   "ref_flag_rate": 0.2153846153846154,
+   "both_flag": 0.07692307692307693,
+   "mt_digit_scripts": {
+    "ASCII": 55,
+    "DEVANAGARI": 5,
+    "none": 5
+   },
+   "ref_digit_scripts": {
+    "ASCII": 58,
+    "none": 7
+   }
+  },
+  "fr": {
+   "sentences": 300,
+   "mt_flag_rate": 0.09,
+   "ref_flag_rate": 0.28,
+   "both_flag": 0.07,
+   "mt_digit_scripts": {
+    "ASCII": 294,
+    "none": 6
+   },
+   "ref_digit_scripts": {
+    "ASCII": 275,
+    "none": 25
+   }
+  },
+  "de": {
+   "sentences": 300,
+   "mt_flag_rate": 0.08333333333333333,
+   "ref_flag_rate": 0.5066666666666667,
+   "both_flag": 0.08,
+   "mt_digit_scripts": {
+    "ASCII": 298,
+    "none": 2
+   },
+   "ref_digit_scripts": {
+    "ASCII": 281,
+    "none": 19
+   }
+  }
+ }
+}
