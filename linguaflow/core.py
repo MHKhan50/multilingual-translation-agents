@@ -9,12 +9,29 @@ import requests
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:  # optional: only reads a local .env file
     pass
 
-LANGUAGES = ["English", "Urdu", "Arabic", "Spanish", "French", "German", "Chinese (Simplified)", "Japanese", "Hindi",
-             "Bengali", "Portuguese", "Turkish", "Russian", "Swahili", "Korean", "Italian"]
+LANGUAGES = [
+    "English",
+    "Urdu",
+    "Arabic",
+    "Spanish",
+    "French",
+    "German",
+    "Chinese (Simplified)",
+    "Japanese",
+    "Hindi",
+    "Bengali",
+    "Portuguese",
+    "Turkish",
+    "Russian",
+    "Swahili",
+    "Korean",
+    "Italian",
+]
 SYSTEM = """You are LinguaFlow AI, a precise multilingual communication assistant.
 Preserve the original meaning, names, numbers, dates, negation, uncertainty and tone. Never silently omit important content.
 Do not invent facts, cultural rules, idioms or context. If ambiguity changes meaning, flag it and offer alternatives.
@@ -24,13 +41,19 @@ Clearly distinguish translation from suggestions. Be respectful and avoid stereo
 """
 NO_ISSUES = "NO ISSUES"
 
-TRANSLATE = ("Translate the TEXT from the source language into the target language. "
-             "Return only the translation, with no notes, quotes or labels.")
-REVIEW = ("You are an independent bilingual reviewer. Compare SOURCE and DRAFT translation. List concrete errors only: "
-          "omissions, additions, wrong meaning, negation, numbers, dates, names, wrong language or script. "
-          f"One short line per error. If there are no real errors, reply exactly: {NO_ISSUES}")
-REVISE = ("Rewrite the DRAFT translation so that it fixes the errors listed in REVIEW and keeps everything that was "
-          "already correct. Return only the final translation, with no notes, quotes or labels.")
+TRANSLATE = (
+    "Translate the TEXT from the source language into the target language. "
+    "Return only the translation, with no notes, quotes or labels."
+)
+REVIEW = (
+    "You are an independent bilingual reviewer. Compare SOURCE and DRAFT translation. List concrete errors only: "
+    "omissions, additions, wrong meaning, negation, numbers, dates, names, wrong language or script. "
+    f"One short line per error. If there are no real errors, reply exactly: {NO_ISSUES}"
+)
+REVISE = (
+    "Rewrite the DRAFT translation so that it fixes the errors listed in REVIEW and keeps everything that was "
+    "already correct. Return only the final translation, with no notes, quotes or labels."
+)
 
 
 def _host() -> str:
@@ -44,14 +67,18 @@ def chat_available() -> bool:
         return False
 
 
-def ask(model: str, system: str, user: str, temperature: float = 0.15, seed: int | None = None,
-        attempts: int = 3) -> str:
+def ask(
+    model: str, system: str, user: str, temperature: float = 0.15, seed: int | None = None, attempts: int = 3
+) -> str:
     options = {"temperature": temperature, "num_predict": 400}
     if seed is not None:
         options["seed"] = seed
-    payload = {"model": model, "stream": False, "options": options,
-               "messages": [{"role": "system", "content": SYSTEM + "\n" + system},
-                            {"role": "user", "content": user}]}
+    payload = {
+        "model": model,
+        "stream": False,
+        "options": options,
+        "messages": [{"role": "system", "content": SYSTEM + "\n" + system}, {"role": "user", "content": user}],
+    }
     for attempt in range(1, attempts + 1):
         try:
             r = requests.post(_host() + "/api/chat", json=payload, timeout=300)
@@ -72,7 +99,7 @@ def clean_output(text: str) -> str:
     t = text.strip()
     for label in ("Translation:", "Final translation:", "Revised translation:", "ترجمہ:"):
         if t.lower().startswith(label.lower()):
-            t = t[len(label):].strip()
+            t = t[len(label) :].strip()
     t = t.split("\n\n")[0].strip()
     if len(t) >= 2 and t[0] in "\"'“«" and t[-1] in "\"'”»":
         t = t[1:-1].strip()
@@ -80,11 +107,18 @@ def clean_output(text: str) -> str:
 
 
 def translate(text: str, source: str, target: str, model: str, ask_fn=ask, **kw) -> str:
-    return clean_output(ask_fn(model, TRANSLATE, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nTEXT:\n{text}", **kw))
+    return clean_output(
+        ask_fn(model, TRANSLATE, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nTEXT:\n{text}", **kw)
+    )
 
 
 def review(text: str, draft: str, source: str, target: str, model: str, ask_fn=ask, **kw) -> str:
-    return ask_fn(model, REVIEW, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nSOURCE:\n{text}\n\nDRAFT:\n{draft}", **kw).strip()
+    return ask_fn(
+        model,
+        REVIEW,
+        f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nSOURCE:\n{text}\n\nDRAFT:\n{draft}",
+        **kw,
+    ).strip()
 
 
 def has_issues(review_text: str) -> bool:
@@ -92,8 +126,15 @@ def has_issues(review_text: str) -> bool:
 
 
 def revise(text: str, draft: str, review_text: str, source: str, target: str, model: str, ask_fn=ask, **kw) -> str:
-    return clean_output(ask_fn(model, REVISE, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nSOURCE:\n{text}"
-                                               f"\n\nDRAFT:\n{draft}\n\nREVIEW:\n{review_text}", **kw))
+    return clean_output(
+        ask_fn(
+            model,
+            REVISE,
+            f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nSOURCE:\n{text}"
+            f"\n\nDRAFT:\n{draft}\n\nREVIEW:\n{review_text}",
+            **kw,
+        )
+    )
 
 
 def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b"):
@@ -101,16 +142,36 @@ def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b"):
         raise ValueError("Text is required.")
     if len(text) > 30000:
         raise ValueError("Please keep input under 30,000 characters.")
-    context = f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\nGOAL: {goal}\nLEARNER LEVEL: {level}\n\nTEXT:\n{text}"
+    context = (
+        f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\nGOAL: {goal}\nLEARNER LEVEL: {level}\n\nTEXT:\n{text}"
+    )
     draft = translate(text, source, target, model)
     review_text = review(text, draft, source, target, model)
     translation = revise(text, draft, review_text, source, target, model) if has_issues(review_text) else draft
     context2 = context + "\n\nTRANSLATION:\n" + translation
-    culture = ask(model, "Explain relevant register, politeness, idioms or cultural-context choices only when justified by this text and language pair. If none, say none identified. Avoid stereotypes.", context2)
-    grammar = ask(model, "Identify important grammar or wording issues in the original, if any. Offer concise improvements while preserving meaning. Do not invent errors.", context2)
-    tutor = ask(model, "Create a short learning note: 3 useful vocabulary/phrase items from the text, brief explanations and one practice prompt. If text is too short, say so.", context2)
-    return {"Translation": translation,
-            "Independent quality review": review_text if has_issues(review_text) else "Reviewer found no errors in the first draft.",
-            "First draft (before review)": draft,
-            "Tone and cultural context": culture, "Grammar and improvement": grammar, "Mini language lesson": tutor,
-            "Human review note": "Machine translation can be wrong. Use a qualified human translator for legal, medical, immigration, financial or safety-critical content."}
+    culture = ask(
+        model,
+        "Explain relevant register, politeness, idioms or cultural-context choices only when justified by this text and language pair. If none, say none identified. Avoid stereotypes.",
+        context2,
+    )
+    grammar = ask(
+        model,
+        "Identify important grammar or wording issues in the original, if any. Offer concise improvements while preserving meaning. Do not invent errors.",
+        context2,
+    )
+    tutor = ask(
+        model,
+        "Create a short learning note: 3 useful vocabulary/phrase items from the text, brief explanations and one practice prompt. If text is too short, say so.",
+        context2,
+    )
+    return {
+        "Translation": translation,
+        "Independent quality review": review_text
+        if has_issues(review_text)
+        else "Reviewer found no errors in the first draft.",
+        "First draft (before review)": draft,
+        "Tone and cultural context": culture,
+        "Grammar and improvement": grammar,
+        "Mini language lesson": tutor,
+        "Human review note": "Machine translation can be wrong. Use a qualified human translator for legal, medical, immigration, financial or safety-critical content.",
+    }

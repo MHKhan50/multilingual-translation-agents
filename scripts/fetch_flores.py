@@ -33,8 +33,11 @@ def main():
         df = (pd.read_json(path, lines=True) if path.endswith(".jsonl") else pd.read_parquet(path)).sort_values("id")
         text = "\n".join(s.replace("\n", " ").strip() for s in df["text"]) + "\n"
         (OUT / f"devtest.{code}").write_text(text, encoding="utf-8")
-        manifest["files"][code] = {"source_file": match[0], "rows": len(df),
-                                   "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
+        manifest["files"][code] = {
+            "source_file": match[0],
+            "rows": len(df),
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        }
         print(code, len(df), "sentences")
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
 

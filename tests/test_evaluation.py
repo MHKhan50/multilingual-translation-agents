@@ -11,7 +11,7 @@ def fake_ask(model, system, user, **kw):
         return NO_ISSUES if "7" in user.split("DRAFT:")[1] else "Number 7 is missing."
     if "Rewrite the DRAFT" in system:
         return "Revised translation: کتاب 7"
-    return "\"کتاب\"" if "TARGET LANGUAGE: Urdu" in user else "book 7"
+    return '"کتاب"' if "TARGET LANGUAGE: Urdu" in user else "book 7"
 
 
 @pytest.fixture
@@ -69,12 +69,17 @@ def test_sample_is_nested(data):
 
 def test_ask_retries(monkeypatch):
     import requests
+
     from linguaflow import core
+
     calls = []
 
     class R:
-        def raise_for_status(self): pass
-        def json(self): return {"message": {"content": "ok"}}
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": "ok"}}
 
     def post(*a, **k):
         calls.append(1)
@@ -96,24 +101,31 @@ def test_cross_review_reuses_drafts(data, tmp_path):
         seen.append((model, "reviewer" in system))
         return fake_ask(model, system, user, **kw)
 
-    out = ev.run_cross(runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None)
+    out = ev.run_cross(
+        runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None
+    )
     rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
     assert len(rows) == 12 and {r["model"] for r in rows} == {"a reviewed by b", "b reviewed by a"}
-    base = {(r["model"], r["direction"], r["id"]): r["direct"] for r in map(json.loads, runs.read_text(encoding="utf-8").splitlines())}
+    base = {
+        (r["model"], r["direction"], r["id"]): r["direct"]
+        for r in map(json.loads, runs.read_text(encoding="utf-8").splitlines())
+    }
     for r in rows:
         assert r["direct"] == base[(r["model"].split(" ")[0], r["direction"], r["id"])]
     assert ("b", True) in seen and not any(m == "b" and not rev for m, rev in seen if False)
     n = len(seen)
-    ev.run_cross(runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None)
+    ev.run_cross(
+        runs, tmp_path / "cross.jsonl", {"a": "b", "b": "a"}, {p["id"] for p in pairs}, ask_fn=spy, log=lambda *_: None
+    )
     assert len(seen) == n  # resumable
-
 
 
 def test_cross_pairs_parse_and_run(data, tmp_path):
     pairs = ev.load_pairs(data)
     runs = ev.run(pairs, ["a", "b"], tmp_path / "runs.jsonl", ask_fn=fake_ask, log=lambda *_: None)
     for d, r in [tuple("a@b".split("@")), tuple("b@a".split("@"))]:
-        ev.run_cross(runs, tmp_path / "cross.jsonl", {d: r}, {p["id"] for p in pairs}, ask_fn=fake_ask, log=lambda *_: None)
+        ev.run_cross(
+            runs, tmp_path / "cross.jsonl", {d: r}, {p["id"] for p in pairs}, ask_fn=fake_ask, log=lambda *_: None
+        )
     rows = [json.loads(l) for l in (tmp_path / "cross.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["model"] for r in rows} == {"a reviewed by b", "b reviewed by a"} and len(rows) == 12
-

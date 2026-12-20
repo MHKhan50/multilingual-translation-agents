@@ -1,5 +1,7 @@
 # LinguaFlow: Multilingual Translation Agents
 
+[![CI](https://github.com/MHKhan50/multilingual-translation-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/MHKhan50/multilingual-translation-agents/actions/workflows/ci.yml)
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25134237.svg)](https://doi.org/10.5281/zenodo.25134237)
 
 A local-first, multi-agent translation, communication and language-learning workspace.
@@ -126,6 +128,18 @@ audits for Hindi (9) and German (25). Kaggle CPU notebook: `notebooks/mt_numbers
 ## Status
 
 Version 0.2.0. The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ self-review evaluation is complete (above); the external-review run is next.
+
+## Development
+
+```bash
+make install   # dependencies
+make test      # unit tests
+make lint      # ruff lint and format check
+make run       # open the app at http://localhost:8501
+make docker    # build and run the container
+```
+
+Every push runs lint and tests on Python 3.10 and 3.12 (GitHub Actions).
 
 ## Authors
 

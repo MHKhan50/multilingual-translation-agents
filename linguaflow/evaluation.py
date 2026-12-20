@@ -69,9 +69,18 @@ def run_one(pair: dict, src: str, tgt: str, model: str, ask_fn=ask, seed: int = 
     draft = translate(pair[src], s, t, model, ask_fn=ask_fn, **kw)
     rev = review(pair[src], draft, s, t, model, ask_fn=ask_fn, **kw)
     final = revise(pair[src], draft, rev, s, t, model, ask_fn=ask_fn, **kw) if has_issues(rev) else draft
-    return {"model": model, "direction": f"{src}-{tgt}", "id": pair["id"], "source": pair[src], "reference": pair[tgt],
-            "direct": draft, "review": rev, "flagged": has_issues(rev), "reviewed": final,
-            "seconds": round(time.time() - t0, 2)}
+    return {
+        "model": model,
+        "direction": f"{src}-{tgt}",
+        "id": pair["id"],
+        "source": pair[src],
+        "reference": pair[tgt],
+        "direct": draft,
+        "review": rev,
+        "flagged": has_issues(rev),
+        "reviewed": final,
+        "seconds": round(time.time() - t0, 2),
+    }
 
 
 def run(pairs: list[dict], models: list[str], out: str | Path, ask_fn=ask, log=print) -> Path:
@@ -110,9 +119,14 @@ def run_cross(runs: str | Path, out: str | Path, reviewers: dict, ids: set, ask_
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():
-        done = {(r["model"], r["direction"], r["id"]) for r in map(json.loads, out.read_text(encoding="utf-8").splitlines())}
-    base = [r for r in map(json.loads, Path(runs).read_text(encoding="utf-8").splitlines())
-            if r["id"] in ids and r["model"] in reviewers]
+        done = {
+            (r["model"], r["direction"], r["id"]) for r in map(json.loads, out.read_text(encoding="utf-8").splitlines())
+        }
+    base = [
+        r
+        for r in map(json.loads, Path(runs).read_text(encoding="utf-8").splitlines())
+        if r["id"] in ids and r["model"] in reviewers
+    ]
     kw = {"temperature": 0.0, "seed": 0}
     with out.open("a", encoding="utf-8") as f:
         for k, r in enumerate(base, 1):
@@ -122,9 +136,25 @@ def run_cross(runs: str | Path, out: str | Path, reviewers: dict, ids: set, ask_
             src, tgt = (LANG[x] for x in r["direction"].split("-"))
             t0 = time.time()
             rev = review(r["source"], r["direct"], src, tgt, reviewers[r["model"]], ask_fn=ask_fn, **kw)
-            final = revise(r["source"], r["direct"], rev, src, tgt, r["model"], ask_fn=ask_fn, **kw) if has_issues(rev) else r["direct"]
-            f.write(json.dumps({**r, "model": name, "review": rev, "flagged": has_issues(rev), "reviewed": final,
-                                "seconds": round(time.time() - t0, 2)}, ensure_ascii=False) + "\n")
+            final = (
+                revise(r["source"], r["direct"], rev, src, tgt, r["model"], ask_fn=ask_fn, **kw)
+                if has_issues(rev)
+                else r["direct"]
+            )
+            f.write(
+                json.dumps(
+                    {
+                        **r,
+                        "model": name,
+                        "review": rev,
+                        "flagged": has_issues(rev),
+                        "reviewed": final,
+                        "seconds": round(time.time() - t0, 2),
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
             f.flush()
             if k % 25 == 0:
                 log(f"{k}/{len(base)} {name} {r['direction']}")
@@ -133,6 +163,7 @@ def run_cross(runs: str | Path, out: str | Path, reviewers: dict, ids: set, ask_
 
 def _chrf():
     from sacrebleu.metrics import CHRF  # imported here so the app does not need sacrebleu
+
     return CHRF(word_order=2)  # chrF++
 
 
@@ -147,9 +178,13 @@ def summarise(rows: list[dict], n_boot: int = 1000, seed: int = 7) -> list[dict]
         g = sorted(g, key=lambda r: r["id"])
         refs = [r["reference"] for r in g]
         tgt = direction.split("-")[1]
-        res = {"model": model, "direction": direction, "n": len(g),
-               "flagged_by_reviewer": sum(r["flagged"] for r in g) / len(g),
-               "changed_by_revision": sum(r["reviewed"] != r["direct"] for r in g) / len(g)}
+        res = {
+            "model": model,
+            "direction": direction,
+            "n": len(g),
+            "flagged_by_reviewer": sum(r["flagged"] for r in g) / len(g),
+            "changed_by_revision": sum(r["reviewed"] != r["direct"] for r in g) / len(g),
+        }
         sent = {}
         for cond in ("direct", "reviewed"):
             hyps = [r[cond] for r in g]
@@ -175,15 +210,19 @@ def write_summary(summary: list[dict], csv_path: str | Path, md_path: str | Path
         w = csv.DictWriter(f, fieldnames=list(summary[0]))
         w.writeheader()
         w.writerows(summary)
-    lines = ["| Model | Direction | n | chrF++ direct | chrF++ reviewed | Δ (sentence mean, 95% CI) | Flagged | Changed | Better / worse | Numbers kept (direct → reviewed) |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Model | Direction | n | chrF++ direct | chrF++ reviewed | Δ (sentence mean, 95% CI) | Flagged | Changed | Better / worse | Numbers kept (direct → reviewed) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for s in summary:
-        lines.append(f"| {s['model']} | {s['direction'].replace('_Latn', '').replace('_Arab', '').replace('-', '→')} | {s['n']} "
-                     f"| {s['chrf_direct']:.1f} | {s['chrf_reviewed']:.1f} "
-                     f"| {s['sentence_delta_mean']:+.2f} [{s['sentence_delta_lo']:+.2f}, {s['sentence_delta_hi']:+.2f}] "
-                     f"| {100 * s['flagged_by_reviewer']:.0f}% | {100 * s['changed_by_revision']:.0f}% "
-                     f"| {100 * s['revision_better']:.0f}% / {100 * s['revision_worse']:.0f}% "
-                     f"| {100 * s['numbers_kept_direct']:.0f}% → {100 * s['numbers_kept_reviewed']:.0f}% (n={s['n_with_numbers']}) |")
+        lines.append(
+            f"| {s['model']} | {s['direction'].replace('_Latn', '').replace('_Arab', '').replace('-', '→')} | {s['n']} "
+            f"| {s['chrf_direct']:.1f} | {s['chrf_reviewed']:.1f} "
+            f"| {s['sentence_delta_mean']:+.2f} [{s['sentence_delta_lo']:+.2f}, {s['sentence_delta_hi']:+.2f}] "
+            f"| {100 * s['flagged_by_reviewer']:.0f}% | {100 * s['changed_by_revision']:.0f}% "
+            f"| {100 * s['revision_better']:.0f}% / {100 * s['revision_worse']:.0f}% "
+            f"| {100 * s['numbers_kept_direct']:.0f}% → {100 * s['numbers_kept_reviewed']:.0f}% (n={s['n_with_numbers']}) |"
+        )
     Path(md_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -194,10 +233,17 @@ def main(argv=None):
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--out", default="results/v0.2")
     ap.add_argument("--summary-only", action="store_true")
-    ap.add_argument("--cross", action="store_true",
-                    help="external review: each model's drafts reviewed by the other model (needs exactly two --models)")
-    ap.add_argument("--pairs", nargs="*", default=[],
-                    help="with --cross: drafter:reviewer pairs, e.g. qwen2.5:3b@llama3.1:8b (use @ between the two models)")
+    ap.add_argument(
+        "--cross",
+        action="store_true",
+        help="external review: each model's drafts reviewed by the other model (needs exactly two --models)",
+    )
+    ap.add_argument(
+        "--pairs",
+        nargs="*",
+        default=[],
+        help="with --cross: drafter:reviewer pairs, e.g. qwen2.5:3b@llama3.1:8b (use @ between the two models)",
+    )
     a = ap.parse_args(argv)
     out = Path(a.out)
     runs = out / "runs.jsonl"

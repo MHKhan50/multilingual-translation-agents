@@ -7,6 +7,7 @@ that maps every Unicode digit to 0-9 and ignores group separators, and record wh
 The human reference of the same sentence is checked the same way for comparison. A random sample of 40 flagged
 model outputs per language is saved for a hand audit (dropped or changed number versus legitimate rewrite).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -19,8 +20,13 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-MODELS = {"ur": "Helsinki-NLP/opus-mt-en-ur", "ar": "Helsinki-NLP/opus-mt-en-ar", "hi": "Helsinki-NLP/opus-mt-en-hi",
-          "fr": "Helsinki-NLP/opus-mt-en-fr", "de": "Helsinki-NLP/opus-mt-en-de"}
+MODELS = {
+    "ur": "Helsinki-NLP/opus-mt-en-ur",
+    "ar": "Helsinki-NLP/opus-mt-en-ar",
+    "hi": "Helsinki-NLP/opus-mt-en-hi",
+    "fr": "Helsinki-NLP/opus-mt-en-fr",
+    "de": "Helsinki-NLP/opus-mt-en-de",
+}
 PREFIX = {"ar": ">>ara<< "}
 CAP = 300
 AUDIT = 40
@@ -30,8 +36,9 @@ UNI_NUM = re.compile(r"\d+(?:[.,٫٬،'’]\d+)*")
 
 
 def numbers(s: str) -> Counter:
-    return Counter("".join(str(unicodedata.digit(c)) for c in t if unicodedata.category(c) == "Nd")
-                   for t in UNI_NUM.findall(s))
+    return Counter(
+        "".join(str(unicodedata.digit(c)) for c in t if unicodedata.category(c) == "Nd") for t in UNI_NUM.findall(s)
+    )
 
 
 def digit_script(s: str) -> str:
@@ -49,6 +56,7 @@ def flag(src: str, tgt: str) -> bool:
 
 def sentences(lang: str):
     from datasets import load_dataset
+
     for cfg in (f"en-{lang}", f"{lang}-en"):
         try:
             d = load_dataset("Helsinki-NLP/opus-100", cfg, split="test")
@@ -65,10 +73,12 @@ def sentences(lang: str):
 def translate(lang: str, src: list, bs: int = 16) -> list:
     import torch
     from transformers import MarianMTModel, MarianTokenizer
-    tok = MarianTokenizer.from_pretrained(MODELS[lang]); m = MarianMTModel.from_pretrained(MODELS[lang]).eval()
+
+    tok = MarianTokenizer.from_pretrained(MODELS[lang])
+    m = MarianMTModel.from_pretrained(MODELS[lang]).eval()
     out = []
     for i in range(0, len(src), bs):
-        batch = [PREFIX.get(lang, "") + s for s in src[i:i + bs]]
+        batch = [PREFIX.get(lang, "") + s for s in src[i : i + bs]]
         enc = tok(batch, return_tensors="pt", padding=True, truncation=True, max_length=256)
         with torch.no_grad():
             gen = m.generate(**enc, num_beams=4, max_new_tokens=256)
@@ -78,32 +88,55 @@ def translate(lang: str, src: list, bs: int = 16) -> list:
 
 
 def analyse(lang: str, pairs: list, mt: list, out: str) -> dict:
-    rows = [{"source": s, "reference": r, "mt": t, "flag_mt": flag(s, t), "flag_ref": flag(s, r),
-             "mt_script": digit_script(t), "ref_script": digit_script(r)} for (s, r), t in zip(pairs, mt)]
+    rows = [
+        {
+            "source": s,
+            "reference": r,
+            "mt": t,
+            "flag_mt": flag(s, t),
+            "flag_ref": flag(s, r),
+            "mt_script": digit_script(t),
+            "ref_script": digit_script(r),
+        }
+        for (s, r), t in zip(pairs, mt)
+    ]
     d = pd.DataFrame(rows)
     d.to_csv(os.path.join(out, f"mt_{lang}.csv"), index=False)
     fl = d[d.flag_mt]
     if len(fl):
         fl.sample(min(AUDIT, len(fl)), random_state=SEED).to_csv(os.path.join(out, f"audit_{lang}.csv"), index=False)
-    return {"sentences": int(len(d)), "mt_flag_rate": float(d.flag_mt.mean()), "ref_flag_rate": float(d.flag_ref.mean()),
-            "both_flag": float((d.flag_mt & d.flag_ref).mean()),
-            "mt_digit_scripts": d.mt_script.value_counts().to_dict(),
-            "ref_digit_scripts": d.ref_script.value_counts().to_dict()}
+    return {
+        "sentences": int(len(d)),
+        "mt_flag_rate": float(d.flag_mt.mean()),
+        "ref_flag_rate": float(d.flag_ref.mean()),
+        "both_flag": float((d.flag_mt & d.flag_ref).mean()),
+        "mt_digit_scripts": d.mt_script.value_counts().to_dict(),
+        "ref_digit_scripts": d.ref_script.value_counts().to_dict(),
+    }
 
 
 def figure(res: dict, path: str):
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    L = list(res["languages"]); x = np.arange(len(L)); w = 0.38
+
+    L = list(res["languages"])
+    x = np.arange(len(L))
+    w = 0.38
     fig, ax = plt.subplots(figsize=(8, 4.2))
     ax.bar(x - w / 2, [res["languages"][g]["mt_flag_rate"] for g in L], w, color="#1f5fbf", label="OPUS-MT output")
     ax.bar(x + w / 2, [res["languages"][g]["ref_flag_rate"] for g in L], w, color="#f2c12e", label="Human reference")
-    ax.set_xticks(x); ax.set_xticklabels(L); ax.set_ylim(0, 1); ax.legend(frameon=False)
+    ax.set_xticks(x)
+    ax.set_xticklabels(L)
+    ax.set_ylim(0, 1)
+    ax.legend(frameon=False)
     ax.set_ylabel("Sentences whose numbers differ from the source")
     ax.set_title("Number mismatches: machine translation against the human reference")
-    ax.spines[["top", "right"]].set_visible(False); ax.grid(axis="y", alpha=0.3)
-    fig.tight_layout(); fig.savefig(path, dpi=160)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
 
 
 def main():

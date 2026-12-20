@@ -1,4 +1,5 @@
-from linguaflow.core import SYSTEM, LANGUAGES
+from linguaflow.core import LANGUAGES, SYSTEM
+
 
 def test_languages_and_safety():
     assert "Urdu" in LANGUAGES
