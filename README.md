@@ -126,3 +126,9 @@ audits for Hindi (9) and German (25). Kaggle CPU notebook: `notebooks/mt_numbers
 ## Status
 
 Version 0.2.0. The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ self-review evaluation is complete (above); the external-review run is next.
+
+## Authors
+
+**Muzammal Hussain**
+
+Software engineer, data scientist and AI researcher based in Glasgow, United Kingdom (ORCID: [0009-0001-2570-5686](https://orcid.org/0009-0001-2570-5686)).
