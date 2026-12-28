@@ -7,7 +7,16 @@
 A local-first, multi-agent translation, communication and language-learning workspace.
 
 ## Features
-- Translation with explicit source/target language selection (including Urdu).
+- Translation with explicit source/target language selection, including **Urdu and Roman Urdu** (Urdu in English
+  letters, as customers in Pakistan write).
+- **Checks in code on every translation** (0.3.0), from this repository's own studies below: every number in the
+  source must appear in the translation (Urdu, Arabic and Hindi digits normalised); a missing number gets one
+  targeted fix, and if it is still missing the result is marked "check by a person". The output script must match
+  the target language.
+- **No self-review by default**: our evaluation found that a small model reviewing its own draft did not help, so a
+  review step runs only with a *different* review model (default in the app: llama3.1:8b reviewing qwen2.5:7b).
+- Command line for messages: `python -m linguaflow "Aap ki file kab tak ready hogi?" --from "Roman Urdu" --to English`
+  (exit code 1 when a person must check the result).
 - Separate agents for register/cultural context, grammar improvement, language tutoring and independent quality review.
 - Local Ollama inference; no cloud LLM API configured.
 - Markdown report export.
@@ -26,8 +35,9 @@ A local-first, multi-agent translation, communication and language-learning work
 5. Run tests: `python3 -m pytest -q`.
 
 ## Agent workflow
-Translation draft → Independent Reviewer (lists concrete errors or replies "NO ISSUES") → Reviser (fixes only the
-listed errors; skipped when there are none) → Register & Context → Grammar Coach → Language Tutor.
+Translation draft → (optional) Independent Reviewer, a different model (lists concrete errors or replies "NO ISSUES")
+→ Reviser (fixes only the listed errors) → number and script checks in code, with one targeted number fix →
+Register & Context → Grammar Coach → Language Tutor.
 The app shows the first draft next to the final translation, so you can see what the review changed.
 
 ## Reliability
@@ -127,7 +137,7 @@ audits for Hindi (9) and German (25). Kaggle CPU notebook: `notebooks/mt_numbers
 
 ## Status
 
-Version 0.2.0. The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ self-review evaluation is complete (above); the external-review run is next.
+Version 0.3.0 (Roman Urdu, number and script checks, no self-review by default). The agent steps are shared by the app and the evaluation; tests run without a model. The FLORES+ self-review evaluation is complete (above); the external-review run is next.
 
 ## Development
 

@@ -7,6 +7,7 @@ st.title("🌍 LinguaFlow AI")
 st.caption("A multi-agent language workspace for translation, tone, learning and quality checks.")
 with st.sidebar:
     model = st.text_input("Ollama model", "qwen2.5:7b")
+    review_model = st.text_input("Review model (a different one, or empty)", "llama3.1:8b")
     st.write("Ollama:", "Connected" if chat_available() else "Not detected")
     st.caption("Local-first: text is sent to your local Ollama server.")
 c1, c2 = st.columns(2)
@@ -34,7 +35,7 @@ if st.button("Run language agents", type="primary"):
         st.error("Enter some text first.")
         st.stop()
     with st.spinner("Translation, context, grammar, tutoring and review agents are working…"):
-        result = run_pipeline(text, source_lang, target_lang, goal, level, model)
+        result = run_pipeline(text, source_lang, target_lang, goal, level, model, review_model.strip() or None)
     for title, body in result.items():
         with st.expander(title, expanded=True):
             st.markdown(body)

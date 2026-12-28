@@ -17,6 +17,7 @@ except ImportError:  # optional: only reads a local .env file
 LANGUAGES = [
     "English",
     "Urdu",
+    "Roman Urdu",
     "Arabic",
     "Spanish",
     "French",
@@ -42,8 +43,16 @@ Clearly distinguish translation from suggestions. Be respectful and avoid stereo
 NO_ISSUES = "NO ISSUES"
 
 TRANSLATE = (
-    "Translate the TEXT from the source language into the target language. "
+    "Translate the TEXT from the source language into the target language. Keep every number exactly as in the TEXT. "
     "Return only the translation, with no notes, quotes or labels."
+)
+ROMAN_URDU = (
+    " Roman Urdu means Urdu written in English letters, the way people in Pakistan text each other "
+    "(for example: 'Aap ka visa file mukammal hai'). Never use Urdu script for Roman Urdu."
+)
+FIX_NUMBERS = (
+    "The DRAFT translation dropped or changed these numbers from the SOURCE: {missing}. Rewrite the DRAFT so that it "
+    "contains each of them exactly, changing nothing else. Return only the translation."
 )
 REVIEW = (
     "You are an independent bilingual reviewer. Compare SOURCE and DRAFT translation. List concrete errors only: "
@@ -107,9 +116,46 @@ def clean_output(text: str) -> str:
 
 
 def translate(text: str, source: str, target: str, model: str, ask_fn=ask, **kw) -> str:
+    extra = ROMAN_URDU if "Roman Urdu" in (source, target) else ""
     return clean_output(
-        ask_fn(model, TRANSLATE, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nTEXT:\n{text}", **kw)
+        ask_fn(model, TRANSLATE + extra, f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nTEXT:\n{text}", **kw)
     )
+
+
+def checked_translation(text, source, target, model, review_model=None, ask_fn=ask):
+    """Draft -> (optional review by another model) -> number and script checks in code, one targeted number fix.
+    Returns (translation, notes, draft, review_text)."""
+    from .checks import missing_numbers, script_problem
+
+    draft = translate(text, source, target, model, ask_fn)
+    review_text, translation, notes = "", draft, []
+    if review_model:
+        review_text = review(text, draft, source, target, review_model, ask_fn)
+        if has_issues(review_text):
+            translation = revise(text, draft, review_text, source, target, model, ask_fn)
+            notes.append(f"Revised after review by {review_model}.")
+    missing = missing_numbers(text, translation)
+    if missing:
+        fixed = clean_output(
+            ask_fn(
+                model,
+                FIX_NUMBERS.format(missing=", ".join(missing)),
+                f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\n\nSOURCE:\n{text}\n\nDRAFT:\n{translation}",
+            )
+        )
+        still = missing_numbers(text, fixed)
+        if len(still) < len(missing):
+            translation = fixed
+        notes.append(
+            "Numbers restored: " + ", ".join(missing)
+            if not still
+            else "CHECK BY A PERSON: numbers missing from the translation: " + ", ".join(still)
+        )
+    else:
+        notes.append("Every number in the source is in the translation.")
+    problem = script_problem(translation, target)
+    notes.append(f"CHECK BY A PERSON: {problem}." if problem else "Script matches the target language.")
+    return translation, notes, draft, review_text
 
 
 def review(text: str, draft: str, source: str, target: str, model: str, ask_fn=ask, **kw) -> str:
@@ -137,7 +183,7 @@ def revise(text: str, draft: str, review_text: str, source: str, target: str, mo
     )
 
 
-def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b"):
+def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b", review_model=None):
     if not text.strip():
         raise ValueError("Text is required.")
     if len(text) > 30000:
@@ -145,9 +191,7 @@ def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b"):
     context = (
         f"SOURCE LANGUAGE: {source}\nTARGET LANGUAGE: {target}\nGOAL: {goal}\nLEARNER LEVEL: {level}\n\nTEXT:\n{text}"
     )
-    draft = translate(text, source, target, model)
-    review_text = review(text, draft, source, target, model)
-    translation = revise(text, draft, review_text, source, target, model) if has_issues(review_text) else draft
+    translation, notes, draft, review_text = checked_translation(text, source, target, model, review_model)
     context2 = context + "\n\nTRANSLATION:\n" + translation
     culture = ask(
         model,
@@ -166,10 +210,14 @@ def run_pipeline(text, source, target, goal, level, model="qwen2.5:7b"):
     )
     return {
         "Translation": translation,
-        "Independent quality review": review_text
-        if has_issues(review_text)
-        else "Reviewer found no errors in the first draft.",
-        "First draft (before review)": draft,
+        "Checks": "\n".join(f"- {n}" for n in notes),
+        "Independent quality review": (
+            (review_text if has_issues(review_text) else "Reviewer found no errors in the first draft.")
+            if review_model
+            else "Not run: a model reviewing its own draft did not help in our evaluation. Choose a different "
+            "review model to use one."
+        ),
+        "First draft (before any change)": draft,
         "Tone and cultural context": culture,
         "Grammar and improvement": grammar,
         "Mini language lesson": tutor,
