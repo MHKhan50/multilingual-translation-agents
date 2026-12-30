@@ -8,6 +8,23 @@ A local-first, multi-agent translation, communication and language-learning work
 
 **Main finding (real data):** English to Urdu loses numbers in most sentences that have them.
 
+## Names, glossaries, tone, files and learning
+
+```bash
+python -m linguaflow "Dear Ayesha, your fee of £490 is due on 12/03/2027" --to "Roman Urdu" --names Ayesha --tone formal --back
+python -m linguaflow - --file letter.docx --to Urdu --glossary terms.csv      # also .srt subtitles and .txt
+```
+
+| Part | What it does |
+|---|---|
+| Protected parts | names you give, emails, links, amounts, dates and reference numbers are replaced by markers the model copies, then put back; anything lost is flagged |
+| Glossary | a CSV of your own terms, required in the translation and checked afterwards |
+| Tone | formal, neutral or friendly register |
+| Files | subtitles (timings kept), Word documents (styles and tables kept) and text files, translated piece by piece |
+| Checks | back-translation with word and number overlap, missing sentences, and medical, legal, immigration or financial content sent to a person |
+| Report | a quality table: numbers kept, script, and which translations a person must check |
+| Learning | everyday phrases in English, Roman Urdu and Urdu, and common Quranic words with meanings, as a daily item or a short quiz |
+
 ## Easy start (no terminal needed)
 
 1. Download this repository (green **Code** button → **Download ZIP**) and unzip it, or clone it.
