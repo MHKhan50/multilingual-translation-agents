@@ -8,6 +8,15 @@ A local-first, multi-agent translation, communication and language-learning work
 
 **Main finding (real data):** English to Urdu loses numbers in most sentences that have them.
 
+## Easy start (no terminal needed)
+
+1. Download this repository (green **Code** button → **Download ZIP**) and unzip it, or clone it.
+2. On a Mac, double-click **`start.command`** (the first time, right-click → Open, because it was downloaded).
+   On Windows or Linux, run the same steps by hand: `pip install -r requirements.txt` then `streamlit run app.py`.
+3. The page opens in your browser.
+
+It uses a free local model through [Ollama](https://ollama.com): install it once and run `ollama pull qwen2.5:7b && ollama pull llama3.1:8b`. Nothing leaves your computer.
+
 ## Real-data study: do open MT models keep the numbers?
 
 `mt_numbers_study/mt_numbers_study.py` translates English sentences that contain a number (OPUS-100 test sets, up
@@ -60,7 +69,7 @@ audits for Hindi (9) and German (25). Kaggle CPU notebook: `notebooks/mt_numbers
 
 ## Setup
 1. Install Python 3.11+ and [Ollama](https://ollama.com/).
-2. Pull a model: `ollama pull qwen2.5:7b`
+2. Pull a model: `ollama pull qwen2.5:7b && ollama pull llama3.1:8b`
 3. Install dependencies:
    ```bash
    python -m venv .venv
