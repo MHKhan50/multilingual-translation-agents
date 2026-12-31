@@ -4,6 +4,7 @@ matplotlib
 numpy
 pandas
 pytest
+python-docx
 ruff
 
 # Optional, only to re-run the full studies (large downloads; tests do not need them):
