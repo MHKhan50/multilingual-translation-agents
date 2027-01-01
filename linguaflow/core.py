@@ -32,6 +32,18 @@ LANGUAGES = [
     "Swahili",
     "Korean",
     "Italian",
+    "Persian",
+    "Pashto",
+    "Punjabi",
+    "Azerbaijani",
+    "Uzbek",
+    "Kazakh",
+    "Kyrgyz",
+    "Turkmen",
+    "Tatar",
+    "Uyghur",
+    "Malay",
+    "Indonesian",
 ]
 SYSTEM = """You are LinguaFlow AI, a precise multilingual communication assistant.
 Preserve the original meaning, names, numbers, dates, negation, uncertainty and tone. Never silently omit important content.

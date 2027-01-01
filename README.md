@@ -192,6 +192,18 @@ linguaflow --help
 
 `linguaflow` is installed as a command; the page (`app.py` or `start.command`) works as before.
 
+
+## Use it as an MCP server
+
+MCP (Model Context Protocol) is the open standard agents and AI apps use to find and call each other's tools.
+`linguaflow-mcp` (or `python -m linguaflow.mcp_server`) starts linguaflow as an MCP server over stdio, with no extra packages:
+its commands become tools that MUAVİN, other agents, or any MCP client can call. Commands that serve, send, publish
+or delete are not offered, so a person still takes those steps. A client configuration looks like:
+
+```json
+{"mcpServers": {"linguaflow": {"command": "linguaflow-mcp"}}}
+```
+
 ## Authors
 
 **Muzammal Hussain**

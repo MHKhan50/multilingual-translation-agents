@@ -14,6 +14,7 @@ dependencies = ["streamlit>=1.38","requests>=2.31","python-dotenv>=1.0","pytest>
 
 [project.scripts]
 linguaflow = "linguaflow.__main__:main"
+linguaflow-mcp = "linguaflow.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["linguaflow*"]
